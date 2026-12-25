@@ -1,0 +1,6 @@
+{
+  "name": "EDU MIND EGY",
+  "description": "منصة تعليمية مصرية ذكية متكاملة للطلاب والمدرسين — بالذكاء الاصطناعي والامتحانات التفاعلية والفصول المباشرة والألعاب التعليمية. By Said Ahmed.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,426 @@
+{
+  "entities": {
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator marker document.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "grantedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "grantedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public-safe user profile without PII (email/phone live in private subcollection).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "role": { "type": "string", "enum": ["student", "teacher", "admin"] },
+        "status": { "type": "string", "enum": ["active", "pending", "suspended"] },
+        "photoURL": { "type": "string", "maxLength": 600 },
+        "grade": { "type": "string", "maxLength": 80 },
+        "system": { "type": "string", "maxLength": 80 },
+        "track": { "type": "string", "maxLength": 80 },
+        "governorate": { "type": "string", "maxLength": 80 },
+        "xp": { "type": "number" },
+        "level": { "type": "number" },
+        "streakDays": { "type": "number" },
+        "teacherVerified": { "type": "boolean" },
+        "plan": { "type": "string", "enum": ["free", "student_premium", "teacher_pro", "institution"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "status", "xp", "level", "streakDays", "plan", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Owner-only and Admin-only PII document.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "age": { "type": "number" },
+        "bio": { "type": "string", "maxLength": 1000 },
+        "subjects": { "type": "array" },
+        "experienceYears": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "Group": {
+      "title": "Group",
+      "description": "Teacher-managed study group with live classroom status.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "subject": { "type": "string", "maxLength": 80 },
+        "grade": { "type": "string", "maxLength": 80 },
+        "system": { "type": "string", "maxLength": 80 },
+        "description": { "type": "string", "maxLength": 600 },
+        "teacherId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teacherName": { "type": "string", "maxLength": 100 },
+        "joinCode": { "type": "string", "minLength": 4, "maxLength": 20, "pattern": "^[A-Z0-9\\-]+$" },
+        "callStatus": { "type": "string", "enum": ["inactive", "scheduled", "live", "ended"] },
+        "callScheduledAt": { "type": "string", "maxLength": 60 },
+        "callRoomId": { "type": "string", "maxLength": 128 },
+        "memberCount": { "type": "number" },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "subject", "grade", "system", "teacherId", "teacherName", "joinCode", "callStatus", "memberCount", "archived", "createdAt", "updatedAt"]
+    },
+    "GroupMember": {
+      "title": "GroupMember",
+      "description": "Membership record for a student inside a group.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "studentName", "status", "joinedAt"]
+    },
+    "GroupAnnouncement": {
+      "title": "GroupAnnouncement",
+      "description": "Announcement or assignment posted by the group teacher.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "maxLength": 100 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "body": { "type": "string", "minLength": 2, "maxLength": 2500 },
+        "kind": { "type": "string", "enum": ["announcement", "assignment", "file"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "title", "body", "kind", "createdAt"]
+    },
+    "CallSignal": {
+      "title": "CallSignal",
+      "description": "WebRTC peer signaling message (offer, answer, ice, hand, mute) for live classrooms.",
+      "type": "object",
+      "properties": {
+        "fromUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fromName": { "type": "string", "maxLength": 100 },
+        "toUid": { "type": "string", "maxLength": 128 },
+        "type": { "type": "string", "enum": ["join", "leave", "offer", "answer", "ice", "hand", "mute_all", "end"] },
+        "payload": { "type": "string", "maxLength": 12000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fromUid", "fromName", "toUid", "type", "payload", "createdAt"]
+    },
+    "CallChatMessage": {
+      "title": "CallChatMessage",
+      "description": "Real-time text chat message inside a live classroom.",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "senderName": { "type": "string", "maxLength": 100 },
+        "role": { "type": "string", "enum": ["student", "teacher", "admin"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderId", "senderName", "role", "text", "createdAt"]
+    },
+    "PdfFileRecord": {
+      "title": "PdfFileRecord",
+      "description": "Educational PDF or image document metadata and extraction state.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerName": { "type": "string", "maxLength": 100 },
+        "title": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "fileName": { "type": "string", "maxLength": 200 },
+        "subject": { "type": "string", "maxLength": 80 },
+        "grade": { "type": "string", "maxLength": 80 },
+        "folder": { "type": "string", "maxLength": 80 },
+        "groupId": { "type": "string", "maxLength": 128 },
+        "mimeType": { "type": "string", "maxLength": 100 },
+        "fileSize": { "type": "number" },
+        "pageCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["uploading", "processing", "ready", "failed"] },
+        "summary": { "type": "string", "maxLength": 4000 },
+        "chunkCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "ownerName", "title", "fileName", "subject", "grade", "status", "pageCount", "chunkCount", "createdAt"]
+    },
+    "PdfChunk": {
+      "title": "PdfChunk",
+      "description": "Indexed text chunk from an uploaded educational book or PDF.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "pageNumber": { "type": "number" },
+        "sectionTitle": { "type": "string", "maxLength": 160 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 8000 }
+      },
+      "required": ["ownerId", "pageNumber", "content"]
+    },
+    "Exam": {
+      "title": "Exam",
+      "description": "Teacher-created digital exam (manual, AI, or PDF-extracted).",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 180 },
+        "subject": { "type": "string", "maxLength": 80 },
+        "grade": { "type": "string", "maxLength": 80 },
+        "system": { "type": "string", "maxLength": 80 },
+        "groupId": { "type": "string", "maxLength": 128 },
+        "teacherId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "teacherName": { "type": "string", "maxLength": 100 },
+        "sourceMode": { "type": "string", "enum": ["manual", "ai", "pdf"] },
+        "durationMinutes": { "type": "number" },
+        "questionCount": { "type": "number" },
+        "totalPoints": { "type": "number" },
+        "shuffleQuestions": { "type": "boolean" },
+        "shuffleOptions": { "type": "boolean" },
+        "showResult": { "type": "boolean" },
+        "showAnswers": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["draft", "scheduled", "live", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "subject", "grade", "system", "teacherId", "teacherName", "sourceMode", "durationMinutes", "questionCount", "totalPoints", "status", "createdAt", "updatedAt"]
+    },
+    "ExamQuestion": {
+      "title": "ExamQuestion",
+      "description": "Single question stored inside an exam subcollection.",
+      "type": "object",
+      "properties": {
+        "order": { "type": "number" },
+        "type": { "type": "string", "enum": ["mcq", "true_false", "fill_blank", "short_answer", "essay", "matching", "ordering"] },
+        "text": { "type": "string", "minLength": 2, "maxLength": 3000 },
+        "options": { "type": "array" },
+        "correctAnswer": { "type": "string", "maxLength": 1500 },
+        "rubric": { "type": "string", "maxLength": 1500 },
+        "explanation": { "type": "string", "maxLength": 2000 },
+        "sourceRef": { "type": "string", "maxLength": 300 },
+        "difficulty": { "type": "string", "enum": ["easy", "medium", "hard"] },
+        "points": { "type": "number" }
+      },
+      "required": ["order", "type", "text", "points", "difficulty"]
+    },
+    "Submission": {
+      "title": "Submission",
+      "description": "Student exam submission and grading outcome.",
+      "type": "object",
+      "properties": {
+        "examId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "examTitle": { "type": "string", "maxLength": 180 },
+        "subject": { "type": "string", "maxLength": 80 },
+        "studentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "maxLength": 100 },
+        "teacherId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "groupId": { "type": "string", "maxLength": 128 },
+        "answers": { "type": "object" },
+        "questionScores": { "type": "object" },
+        "score": { "type": "number" },
+        "maxScore": { "type": "number" },
+        "status": { "type": "string", "enum": ["in_progress", "submitted", "graded"] },
+        "needsManualReview": { "type": "boolean" },
+        "tabLeaveCount": { "type": "number" },
+        "teacherNote": { "type": "string", "maxLength": 2000 },
+        "submittedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["examId", "examTitle", "subject", "studentId", "studentName", "teacherId", "score", "maxScore", "status", "needsManualReview", "tabLeaveCount", "submittedAt", "updatedAt"]
+    },
+    "AiConversation": {
+      "title": "AiConversation",
+      "description": "EDU AI chat thread owned by a single user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "subject": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "createdAt", "updatedAt"]
+    },
+    "AiMessage": {
+      "title": "AiMessage",
+      "description": "Single message inside an EDU AI conversation.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "content": { "type": "string", "minLength": 1, "maxLength": 20000 },
+        "sources": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "role", "content", "createdAt"]
+    },
+    "GameQuestion": {
+      "title": "GameQuestion",
+      "description": "Scalable verified question bank item for EDU GAMES.",
+      "type": "object",
+      "properties": {
+        "subject": { "type": "string", "maxLength": 80 },
+        "grade": { "type": "string", "maxLength": 80 },
+        "system": { "type": "string", "maxLength": 80 },
+        "lesson": { "type": "string", "maxLength": 120 },
+        "difficulty": { "type": "string", "enum": ["easy", "medium", "hard"] },
+        "type": { "type": "string", "enum": ["mcq", "true_false", "fill_blank"] },
+        "text": { "type": "string", "minLength": 2, "maxLength": 1000 },
+        "options": { "type": "array" },
+        "correctAnswer": { "type": "string", "maxLength": 400 },
+        "explanation": { "type": "string", "maxLength": 1000 },
+        "approved": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["subject", "grade", "system", "difficulty", "type", "text", "correctAnswer", "approved", "createdBy", "createdAt"]
+    },
+    "GameSession": {
+      "title": "GameSession",
+      "description": "Completed EDU GAMES session record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userName": { "type": "string", "maxLength": 100 },
+        "subject": { "type": "string", "maxLength": 80 },
+        "gameType": { "type": "string", "maxLength": 60 },
+        "score": { "type": "number" },
+        "total": { "type": "number" },
+        "xpEarned": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "subject", "gameType", "score", "total", "xpEarned", "createdAt"]
+    },
+    "MissionClaim": {
+      "title": "MissionClaim",
+      "description": "Single-claim proof document preventing duplicate XP claims.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "missionId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "periodKey": { "type": "string", "maxLength": 40 },
+        "xpReward": { "type": "number" },
+        "claimedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "missionId", "periodKey", "xpReward", "claimedAt"]
+    },
+    "Competition": {
+      "title": "Competition",
+      "description": "Admin-configurable competition (e.g., EduMind Top Students).",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "system": { "type": "string", "maxLength": 80 },
+        "grade": { "type": "string", "maxLength": 80 },
+        "subject": { "type": "string", "maxLength": 80 },
+        "mcqCount": { "type": "number" },
+        "fillCount": { "type": "number" },
+        "essayCount": { "type": "number" },
+        "status": { "type": "string", "enum": ["upcoming", "open", "closed"] },
+        "startDate": { "type": "string", "maxLength": 40 },
+        "endDate": { "type": "string", "maxLength": 40 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "system", "grade", "subject", "mcqCount", "fillCount", "essayCount", "status", "updatedAt"]
+    },
+    "CompetitionEntry": {
+      "title": "CompetitionEntry",
+      "description": "Student registration entry in a competition.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "maxLength": 100 },
+        "score": { "type": "number" },
+        "registeredAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "studentName", "score", "registeredAt"]
+    },
+    "Certificate": {
+      "title": "Certificate",
+      "description": "Issued completion/competition certificate with unique verification code.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "studentName": { "type": "string", "maxLength": 100 },
+        "title": { "type": "string", "maxLength": 180 },
+        "competitionTitle": { "type": "string", "maxLength": 180 },
+        "scoreLabel": { "type": "string", "maxLength": 60 },
+        "verificationCode": { "type": "string", "maxLength": 64, "pattern": "^[A-Z0-9\\-]+$" },
+        "issuedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "studentName", "title", "verificationCode", "issuedAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Targeted user notification.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "body": { "type": "string", "maxLength": 600 },
+        "type": { "type": "string", "enum": ["exam", "group", "call", "result", "mission", "certificate", "system"] },
+        "read": { "type": "boolean" },
+        "linkTab": { "type": "string", "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "body", "type", "read", "createdAt"]
+    },
+    "AiUsageLog": {
+      "title": "AiUsageLog",
+      "description": "Non-sensitive AI usage log for cost monitoring.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "feature": { "type": "string", "maxLength": 80 },
+        "model": { "type": "string", "maxLength": 80 },
+        "latencyMs": { "type": "number" },
+        "status": { "type": "string", "enum": ["ok", "error", "rate_limited"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "feature", "model", "status", "createdAt"]
+    },
+    "SubscriptionPlan": {
+      "title": "SubscriptionPlan",
+      "description": "Configurable platform subscription tier.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "maxLength": 80 },
+        "audience": { "type": "string", "maxLength": 120 },
+        "priceEgp": { "type": "number" },
+        "aiDailyLimit": { "type": "number" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "audience", "priceEgp", "aiDailyLimit", "active", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": { "schema": { "$ref": "#/entities/AdminRecord" }, "description": "Admin role marker docs." },
+    "/users/{uid}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Public-safe user profile." },
+    "/users/{uid}/private/info": { "schema": { "$ref": "#/entities/UserPrivateInfo" }, "description": "Isolated PII." },
+    "/groups/{groupId}": { "schema": { "$ref": "#/entities/Group" }, "description": "Teacher-led groups." },
+    "/groups/{groupId}/members/{studentId}": { "schema": { "$ref": "#/entities/GroupMember" }, "description": "Group memberships." },
+    "/groups/{groupId}/announcements/{annId}": { "schema": { "$ref": "#/entities/GroupAnnouncement" }, "description": "Group announcements and assignments." },
+    "/groups/{groupId}/callSignals/{signalId}": { "schema": { "$ref": "#/entities/CallSignal" }, "description": "WebRTC signaling channel." },
+    "/groups/{groupId}/callChat/{msgId}": { "schema": { "$ref": "#/entities/CallChatMessage" }, "description": "Live call chat messages." },
+    "/pdfFiles/{fileId}": { "schema": { "$ref": "#/entities/PdfFileRecord" }, "description": "Uploaded PDF/image metadata." },
+    "/pdfFiles/{fileId}/chunks/{chunkId}": { "schema": { "$ref": "#/entities/PdfChunk" }, "description": "Indexed RAG text chunks." },
+    "/exams/{examId}": { "schema": { "$ref": "#/entities/Exam" }, "description": "Exam headers." },
+    "/exams/{examId}/questions/{questionId}": { "schema": { "$ref": "#/entities/ExamQuestion" }, "description": "Exam questions subcollection." },
+    "/submissions/{submissionId}": { "schema": { "$ref": "#/entities/Submission" }, "description": "Student submissions and grades." },
+    "/aiConversations/{convId}": { "schema": { "$ref": "#/entities/AiConversation" }, "description": "EDU AI chat sessions." },
+    "/aiConversations/{convId}/messages/{msgId}": { "schema": { "$ref": "#/entities/AiMessage" }, "description": "Chat messages." },
+    "/gameQuestions/{questionId}": { "schema": { "$ref": "#/entities/GameQuestion" }, "description": "Question bank for EDU GAMES." },
+    "/gameSessions/{sessionId}": { "schema": { "$ref": "#/entities/GameSession" }, "description": "EDU GAMES completed sessions." },
+    "/missionClaims/{claimId}": { "schema": { "$ref": "#/entities/MissionClaim" }, "description": "Single-claim XP reward proofs." },
+    "/competitions/{compId}": { "schema": { "$ref": "#/entities/Competition" }, "description": "Configurable competitions." },
+    "/competitions/{compId}/entries/{studentId}": { "schema": { "$ref": "#/entities/CompetitionEntry" }, "description": "Student competition entries." },
+    "/certificates/{certId}": { "schema": { "$ref": "#/entities/Certificate" }, "description": "Publicly verifiable certificates (minimal fields)." },
+    "/notifications/{notifId}": { "schema": { "$ref": "#/entities/Notification" }, "description": "Targeted user notifications." },
+    "/aiUsage/{usageId}": { "schema": { "$ref": "#/entities/AiUsageLog" }, "description": "AI usage telemetry." },
+    "/subscriptions/{planId}": { "schema": { "$ref": "#/entities/SubscriptionPlan" }, "description": "Subscription tiers." }
+  }
+}

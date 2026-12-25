@@ -1,0 +1,59 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email_verified == true && request.auth.token.email.lower() == 'saiddezel1@gmail.com') ||
+        request.auth.token.admin == true
+      );
+    }
+
+    // Deny everything by default
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    // Per-user profile photos (max 3 MB, images only)
+    match /profilePhotos/{uid}/{fileName} {
+      allow read: if isSignedIn();
+      allow create, update: if isOwner(uid)
+        && request.resource.size > 0
+        && request.resource.size <= 3 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp|gif)');
+      allow delete: if isOwner(uid) || isAdmin();
+    }
+
+    // Per-user PDF / image library (STRICTLY owner or verified admin directly!)
+    // Shared group PDFs MUST be streamed via the authenticated backend endpoint
+    // GET /api/files/:fileId/download after verifying Firestore ownership/membership.
+    match /pdfs/{uid}/{fileName} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create, update: if isOwner(uid)
+        && request.resource.size > 0
+        && request.resource.size <= 25 * 1024 * 1024
+        && request.resource.contentType.matches('(application/pdf|image/(jpeg|png|webp))');
+      allow delete: if isOwner(uid) || isAdmin();
+    }
+
+    // Manual Vodafone Cash payment receipts (MANDATORY, max 5 MB, JPG/PNG/WEBP only)
+    // Owner can upload once (create-only, no overwrite tampering) and read own; verified admin can read all.
+    match /paymentReceipts/{uid}/{fileName} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if isOwner(uid)
+        && request.resource.size > 0
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+  }
+}
