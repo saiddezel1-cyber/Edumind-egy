@@ -48,7 +48,7 @@ All migrations under `scripts/migrations/migrateCore.ts` record idempotent statu
 ## 4. Owner PIN Recovery
 
 If you lose your Owner PIN:
-1. Generate a new scrypt hash:
+1. Generate a new scrypt hash. Open `/pin-hash.html` on the site (no installation needed), or run:
    ```bash
    node -e "const c=require('crypto'),s=c.randomBytes(16).toString('hex');console.log(s+':'+c.scryptSync(process.argv[1],s,64).toString('hex'))" "NEW_STRONG_PIN"
    ```

@@ -56,15 +56,21 @@ In Firebase Console → Project Settings → Service Accounts → Generate new p
 
 ## 4. Configure Owner Admin Portal PIN (Never Hardcode!)
 
-Generate an scrypt hash (`<hex-salt>:<hex-derived-key>`) locally:
+**Without installing anything (recommended):** open `/pin-hash.html` on the deployed site, or download `public/pin-hash.html` and open it in any modern browser. Enter a new PIN and copy the result. Hashing happens entirely in the browser; the page blocks all network requests.
+
+**With Node.js:** generate the same scrypt hash (`<hex-salt>:<hex-derived-key>`) locally:
 ```bash
-node -e "const c=require('crypto'),s=c.randomBytes(16).toString('hex');console.log(s+':'+c.scryptSync(process.argv[1],s,64).toString('hex'))" "9090"
+node -e "const c=require('crypto'),s=c.randomBytes(16).toString('hex');console.log(s+':'+c.scryptSync(process.argv[1],s,64).toString('hex'))" "YOUR_OWNER_PIN"
 ```
-*(Replace `"9090"` with your chosen private Owner PIN — we recommend a stronger 6+ digit PIN for public launch.)*
+*(Replace `YOUR_OWNER_PIN` with your own private PIN: 8–12 digits, never used elsewhere. Never write the real PIN or its hash in documentation, tests, or source files.)*
 
 Set both secrets in production:
-- `ADMIN_PIN_HASH` = output of the command above
+- `ADMIN_PIN_HASH` = the **full value** generated above (`<32 hex chars>:<128 hex chars>`). Do **not** paste the PIN itself here: the server ignores any value that is not in `salt:key` format.
 - `ADMIN_PIN_SECRET` = output of `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
+
+`ADMIN_PANEL_PIN` is only a fallback for when `ADMIN_PIN_HASH` is not set. Leave it unset once the hash is configured. If you do use it, choose 8–12 digits.
+
+These are server-side variables only: never prefix them with `VITE_` or read them from `src/`. On Netlify, mark them as secret. A short value such as a 4-digit PIN also makes Netlify secrets scanning fail on unrelated files, because four digits can occur by chance inside images.
 
 Do **not** leave `ADMIN_PIN_SECRET` unset in production; otherwise sessions invalidate on restart and across multiple instances.
 
