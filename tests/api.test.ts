@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import { z } from 'zod';
 
 const BASE_URL = process.env.TEST_BASE_URL || 'http://127.0.0.1:3000';
@@ -49,31 +50,60 @@ function isReceiptOwnedByUser(storagePath: string, uid: string): boolean {
 }
 
 test('PIN hashing uses salted scrypt and constant-time comparison', () => {
-  const hashA = hashPin('482910');
-  const hashB = hashPin('482910');
+  // Throwaway PINs generated per run; never tied to any real environment value.
+  const pin = String(crypto.randomInt(10_000_000, 100_000_000));
+  const wrongPin = String(Number(pin) + 1);
+  const hashA = hashPin(pin);
+  const hashB = hashPin(pin);
   assert.notEqual(hashA, hashB, 'Different random salts must produce different hashes');
   assert.match(hashA, /^[a-f0-9]{32}:[a-f0-9]{128}$/, 'Format must be <16-byte-hex-salt>:<64-byte-hex-key>');
-  assert.equal(verifyPinScrypt('482910', hashA), true);
-  assert.equal(verifyPinScrypt('482911', hashA), false);
-  assert.equal(verifyPinScrypt('482910', 'invalid'), false);
+  assert.equal(verifyPinScrypt(pin, hashA), true);
+  assert.equal(verifyPinScrypt(wrongPin, hashA), false);
+  assert.equal(verifyPinScrypt(pin, 'invalid'), false);
 });
 
-test('Source code contains zero hardcoded Owner PIN 9090 fallbacks', () => {
+test('Source code and docs contain no hardcoded PIN literals or scrypt PIN hashes', () => {
   const filesToScan = [
     'server.ts',
     'src/components/AdminPortal.tsx',
-    'src/components/AdminPinGate.tsx',
+    'src/components/AdminPinModal.tsx',
+    'DEPLOYMENT.md',
+    'ROLLBACK.md',
+    '.env.example',
+    'public/pin-hash.html',
   ];
   for (const rel of filesToScan) {
-    const abs = path.resolve(rel);
-    if (!fs.existsSync(abs)) continue;
-    const content = fs.readFileSync(abs, 'utf8');
-    assert.equal(
-      /['"`]9090['"`]/.test(content),
-      false,
-      `Hardcoded PIN literal found in ${rel}`
-    );
+    const content = fs.readFileSync(path.resolve(rel), 'utf8');
+    // Generic shapes only: the real PIN must never be written here, not even to search for it.
+    assert.equal(/(['"`])\d{4,12}\1/.test(content), false, `Hardcoded PIN-like literal found in ${rel}`);
+    assert.equal(/[a-f0-9]{32}:[a-f0-9]{128}/i.test(content), false, `Hardcoded PIN hash found in ${rel}`);
   }
+});
+
+test('Browser PIN hash page produces hashes the server accepts and has no network access', async () => {
+  const html = fs.readFileSync(path.resolve('public/pin-hash.html'), 'utf8');
+  assert.match(html, /default-src 'none'/, 'CSP must block every outgoing request');
+  assert.equal(/connect-src|https?:\/\//.test(html), false, 'Page must not reference any remote URL');
+
+  const core = html.match(/<script id="pin-hash-core">([\s\S]*?)<\/script>/)?.[1];
+  assert.ok(core, 'pin-hash-core script must exist');
+  const context = vm.createContext({ crypto: crypto.webcrypto, TextEncoder, Uint8Array, Uint32Array });
+  const page = vm.runInContext(`${core}; ({ hashPin, pinProblem })`, context) as {
+    hashPin: (pin: string, salt?: string) => Promise<string>;
+    pinProblem: (pin: string) => string;
+  };
+
+  for (let i = 0; i < 5; i++) {
+    const pin = String(crypto.randomInt(10_000_000, 100_000_000));
+    const stored = await page.hashPin(pin);
+    assert.match(stored, /^[a-f0-9]{32}:[a-f0-9]{128}$/);
+    assert.equal(verifyPinScrypt(pin, stored), true, 'Server verification must accept the page output');
+    assert.equal(verifyPinScrypt(String(Number(pin) + 1), stored), false);
+  }
+
+  const repeated = '7'.repeat(8);
+  const sequence = Array.from({ length: 8 }, (_, i) => i + 1).join('');
+  for (const weak of ['', '123', repeated, sequence]) assert.notEqual(page.pinProblem(weak), '');
 });
 
 test('Vodafone Cash request schema rejects missing receipt, student plan, traversal, and invalid phone', () => {
